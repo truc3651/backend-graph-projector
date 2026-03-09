@@ -76,7 +76,7 @@ public class CdcConsumer {
         .doOnError(
             e -> log.error("Failed to process CDC event - topic: {}, key: {}", topic, key, e))
         .onErrorResume(e -> Mono.empty())
-        .doFinally(signal -> record.receiverOffset().acknowledge());
+        .doOnSuccess(v -> record.receiverOffset().acknowledge());
   }
 
   private Mono<Void> routeToHandler(String topic, String value) {

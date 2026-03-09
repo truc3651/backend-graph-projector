@@ -12,16 +12,6 @@ import lombok.NoArgsConstructor;
 public class UserPayload {
   private Long id;
   private String email;
-  private String username;
-
-  @JsonProperty("first_name")
-  private String firstName;
-
-  @JsonProperty("last_name")
-  private String lastName;
-
-  @JsonProperty("profile_picture_url")
-  private String profilePictureUrl;
 
   @JsonProperty("created_at")
   private Long createdAt;

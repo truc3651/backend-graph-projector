@@ -10,7 +10,6 @@ import lombok.Data;
 @Data
 public class CdcConfig {
   private Topics topics = new Topics();
-  private String deadLetterTopic;
 
   @Data
   public static class Topics {

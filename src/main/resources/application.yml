@@ -40,7 +40,6 @@ cdc:
     friend-requests: postgres.users.t_friend_requests
     follows: follows
     blocks: blocks
-  dead-letter-topic: dlq
 
 management:
   endpoints:

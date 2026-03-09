@@ -25,9 +25,8 @@ public class UserNodeRepository {
     String query =
         """
             MERGE (u:User {id: $id})
-            SET u.email = $email,
-                u.updatedAt = datetime()
-            """;
+            SET u.email = $email, u.updatedAt = datetime()
+        """;
     return executeWrite(query, Map.of("id", id, "email", email));
   }
 
