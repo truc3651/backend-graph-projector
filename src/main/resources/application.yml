@@ -1,0 +1,62 @@
+spring:
+  application:
+    name: backend-graph-projector
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: graph-projector
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      properties:
+        isolation.level: read_committed
+        max.poll.records: 100
+        max.poll.interval.ms: 300000
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+    properties:
+      enable.idempotence: true
+    listener:
+      ack-mode: manual
+      concurrency: 3
+
+neo4j:
+  uri: ${NEO4J_URI:bolt://localhost:7687}
+  username: ${NEO4J_USERNAME:neo4j}
+  password: ${NEO4J_PASSWORD:neo4j}
+  database: ${NEO4J_DATABASE:users}
+  connection-pool:
+    max-size: ${NEO4J_POOL_MAX_SIZE:50}
+    acquisition-timeout: ${NEO4J_POOL_ACQUISITION_TIMEOUT:60000}
+
+cdc:
+  topics:
+    users: postgres.users.t_users
+    friend-requests: postgres.users.t_friend_requests
+    follows: follows
+    blocks: blocks
+  dead-letter-topic: dlq
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  health:
+    neo4j:
+      enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.backend.graphprojector: INFO
+    org.neo4j.driver: WARN
+    org.apache.kafka: WARN
