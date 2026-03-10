@@ -50,9 +50,4 @@ public class UserEventHandler implements CdcEventHandler<UserPayload> {
   private boolean isValid(UserPayload payload) {
     return Objects.nonNull(payload) && Objects.nonNull(payload.getId());
   }
-
-  @Override
-  public Class<UserPayload> getPayloadClass() {
-    return UserPayload.class;
-  }
 }

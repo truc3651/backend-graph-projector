@@ -4,7 +4,6 @@ import java.util.Objects;
 
 import org.springframework.stereotype.Component;
 
-import com.backend.graphprojector.cdc.model.CdcEnvelope;
 import com.backend.graphprojector.cdc.model.payload.BlockPayload;
 import com.backend.graphprojector.repository.UserNodeRepository;
 
@@ -15,52 +14,23 @@ import reactor.core.publisher.Mono;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class BlockEventHandler implements CdcEventHandler<BlockPayload> {
+public class BlockEventHandler implements DefaultEventHandler<BlockPayload> {
   private final UserNodeRepository userNodeRepository;
 
   @Override
-  public Mono<Void> handle(CdcEnvelope<BlockPayload> envelope) {
-    if (envelope.isCreate()) {
-      return handleCreate(envelope.getAfter());
-    }
-    if (envelope.isDelete()) {
-      return handleDelete(envelope.getBefore());
-    }
-    return Mono.empty();
-  }
-
-  private Mono<Void> handleCreate(BlockPayload payload) {
+  public Mono<Void> handle(BlockPayload payload) {
     if (!isValid(payload)) {
       return Mono.empty();
     }
     return userNodeRepository
-        .createBlock(payload.getBlockerId(), payload.getBlockedId(), payload.getReason())
+        .createBlock(payload.getUserId(), payload.getBlockedId())
         .doOnSuccess(
-            v ->
-                log.info(
-                    "Created block: {} -> {}", payload.getBlockerId(), payload.getBlockedId()));
-  }
-
-  private Mono<Void> handleDelete(BlockPayload payload) {
-    if (!isValid(payload)) {
-      return Mono.empty();
-    }
-    return userNodeRepository
-        .deleteBlock(payload.getBlockerId(), payload.getBlockedId())
-        .doOnSuccess(
-            v ->
-                log.info(
-                    "Deleted block: {} -> {}", payload.getBlockerId(), payload.getBlockedId()));
+            v -> log.info("Created block: {} -> {}", payload.getUserId(), payload.getBlockedId()));
   }
 
   private boolean isValid(BlockPayload payload) {
     return Objects.nonNull(payload)
-        && Objects.nonNull(payload.getBlockerId())
+        && Objects.nonNull(payload.getUserId())
         && Objects.nonNull(payload.getBlockedId());
-  }
-
-  @Override
-  public Class<BlockPayload> getPayloadClass() {
-    return BlockPayload.class;
   }
 }

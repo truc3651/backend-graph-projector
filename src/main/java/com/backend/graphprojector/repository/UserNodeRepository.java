@@ -31,11 +31,10 @@ public class UserNodeRepository {
   }
 
   public Mono<Void> deleteUserById(Long id) {
-    String query =
-        """
+    String query = """
             MATCH (u:User {id: $id})
             DETACH DELETE u
-            """;
+        """;
     return executeWrite(query, Map.of("id", id));
   }
 
@@ -46,7 +45,7 @@ public class UserNodeRepository {
             MERGE (u2:User {id: $userId2})
             MERGE (u1)-[:FRIENDS_WITH]->(u2)
             MERGE (u2)-[:FRIENDS_WITH]->(u1)
-            """;
+        """;
     return executeWrite(query, Map.of("userId1", userId1, "userId2", userId2));
   }
 
@@ -55,7 +54,7 @@ public class UserNodeRepository {
         """
             MATCH (u1:User {id: $userId1})-[r:FRIENDS_WITH]-(u2:User {id: $userId2})
             DELETE r
-            """;
+        """;
     return executeWrite(query, Map.of("userId1", userId1, "userId2", userId2));
   }
 
@@ -66,7 +65,7 @@ public class UserNodeRepository {
             MERGE (followed:User {id: $followedId})
             MERGE (follower)-[r:FOLLOWS]->(followed)
             ON CREATE SET r.createdAt = datetime()
-            """;
+        """;
     return executeWrite(query, Map.of("followerId", followerId, "followedId", followedId));
   }
 
@@ -75,17 +74,17 @@ public class UserNodeRepository {
         """
             MATCH (follower:User {id: $followerId})-[r:FOLLOWS]->(followed:User {id: $followedId})
             DELETE r
-            """;
+        """;
     return executeWrite(query, Map.of("followerId", followerId, "followedId", followedId));
   }
 
-  public Mono<Void> createBlock(Long blockerId, Long blockedId, String reason) {
+  public Mono<Void> createBlock(Long blockerId, Long blockedId) {
     String query =
         """
             MERGE (blocker:User {id: $blockerId})
             MERGE (blocked:User {id: $blockedId})
             MERGE (blocker)-[b:BLOCKS]->(blocked)
-            ON CREATE SET b.createdAt = datetime(), b.reason = $reason
+            ON CREATE SET b.createdAt = datetime()
             WITH blocker, blocked
             OPTIONAL MATCH (blocker)-[f:FRIENDS_WITH]-(blocked)
             DELETE f
@@ -95,16 +94,8 @@ public class UserNodeRepository {
             WITH blocker, blocked
             OPTIONAL MATCH (blocked)-[fo2:FOLLOWS]->(blocker)
             DELETE fo2
-            """;
-    return executeWrite(
-        query,
-        Map.of(
-            "blockerId",
-            blockerId,
-            "blockedId",
-            blockedId,
-            "reason",
-            reason != null ? reason : ""));
+        """;
+    return executeWrite(query, Map.of("blockerId", blockerId, "blockedId", blockedId));
   }
 
   public Mono<Void> deleteBlock(Long blockerId, Long blockedId) {
@@ -112,12 +103,13 @@ public class UserNodeRepository {
         """
             MATCH (blocker:User {id: $blockerId})-[r:BLOCKS]->(blocked:User {id: $blockedId})
             DELETE r
-            """;
+        """;
     return executeWrite(query, Map.of("blockerId", blockerId, "blockedId", blockedId));
   }
 
   private Mono<Void> executeWrite(String query, Map<String, Object> params) {
     SessionConfig config = SessionConfig.builder().withDatabase(database).build();
+    // usingWhen = try-with-resources (always close session)
     return Mono.usingWhen(
         Mono.fromSupplier(() -> driver.session(ReactiveSession.class, config)),
         session ->

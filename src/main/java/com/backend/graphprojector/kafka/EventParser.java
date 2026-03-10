@@ -17,14 +17,22 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class CdcEventParser {
+public class EventParser {
   private final ObjectMapper objectMapper;
+
+  public <T> T parseDefaultEvent(String json, Class<T> payloadClass) {
+    try {
+      return objectMapper.readValue(json, payloadClass);
+    } catch (JsonProcessingException e) {
+      return null;
+    }
+  }
 
   /**
    * Supports both formats: 1. Direct payload: {"before": ..., "after": ..., "op": ...} 2. With
    * schema: {"schema": ..., "payload": {"before": ..., "after": ..., "op": ...}}
    */
-  public <T> CdcEnvelope<T> parse(String json, Class<T> payloadClass)
+  public <T> CdcEnvelope<T> parseCdcEvent(String json, Class<T> payloadClass)
       throws JsonProcessingException {
     if (!StringUtils.hasText(json)) {
       return null;

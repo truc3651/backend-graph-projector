@@ -14,32 +14,39 @@ spring:
         isolation.level: read_committed
         max.poll.records: 100
         max.poll.interval.ms: 300000
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.StringSerializer
-      acks: all
-      retries: 3
-    properties:
-      enable.idempotence: true
-    listener:
-      ack-mode: manual
-      concurrency: 3
 
-neo4j:
-  uri: ${NEO4J_URI:bolt://localhost:7687}
-  username: ${NEO4J_USERNAME:neo4j}
-  password: ${NEO4J_PASSWORD:neo4j}
-  database: ${NEO4J_DATABASE:users}
-  connection-pool:
-    max-size: ${NEO4J_POOL_MAX_SIZE:50}
-    acquisition-timeout: ${NEO4J_POOL_ACQUISITION_TIMEOUT:60000}
+  neo4j:
+    uri: ${NEO4J_URI:bolt://localhost:7687}
+    authentication:
+      username: ${NEO4J_USERNAME:neo4j}
+      password: ${NEO4J_PASSWORD:neo4j}
+    database: ${NEO4J_DATABASE:users}
+    pool:
+      max-connection-pool-size: ${NEO4J_POOL_MAX_SIZE:50}
+      connection-acquisition-timeout: ${NEO4J_POOL_ACQUISITION_TIMEOUT:60s}
+
+org:
+  neo4j:
+    migrations:
+      enabled: true
+      locations-to-scan: classpath:/migrations
+      installed-by: ${spring.application.name}
 
 cdc:
   topics:
     users: postgres.users.t_users
     friend-requests: postgres.users.t_friend_requests
     follows: follows
+    unfollows: unfollows
     blocks: blocks
+    unblocks: unblocks
+  partition:
+    index: ${CDC_PARTITION_INDEX:0}
+  retry:
+    max-attempts: ${CDC_RETRY_MAX_ATTEMPTS:10}
+    initial-backoff-seconds: ${CDC_RETRY_INITIAL_BACKOFF:5}
+    max-backoff-seconds: ${CDC_RETRY_MAX_BACKOFF:60}
+    jitter: 0.5
 
 management:
   endpoints:

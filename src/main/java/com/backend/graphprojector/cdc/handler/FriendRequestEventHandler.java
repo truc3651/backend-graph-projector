@@ -100,9 +100,4 @@ public class FriendRequestEventHandler implements CdcEventHandler<FriendRequestP
   private boolean isValid(FriendRequestPayload payload) {
     return Objects.nonNull(payload.getRequesterId()) && Objects.nonNull(payload.getAddresseeId());
   }
-
-  @Override
-  public Class<FriendRequestPayload> getPayloadClass() {
-    return FriendRequestPayload.class;
-  }
 }

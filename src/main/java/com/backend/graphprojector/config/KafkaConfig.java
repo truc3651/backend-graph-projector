@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
 import org.springframework.context.annotation.Bean;
@@ -34,14 +35,24 @@ public class KafkaConfig {
     props.put(ConsumerConfig.ISOLATION_LEVEL_CONFIG, "read_committed");
     props.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, 100);
 
+    int partitionIndex = cdcConfig.getPartition().getIndex();
+    log.info("Configuring Kafka consumer for partition index: {}", partitionIndex);
+
+    List<TopicPartition> assignments = buildAssignments(partitionIndex);
+    log.info("Assigned topic-partitions: {}", assignments);
+
     return ReceiverOptions.<String, String>create(props)
         .commitInterval(Duration.ofSeconds(5))
         .commitBatchSize(100)
-        .subscription(
-            List.of(
-                cdcConfig.getTopics().getUsers(),
-                cdcConfig.getTopics().getFriendRequests(),
-                cdcConfig.getTopics().getFollows(),
-                cdcConfig.getTopics().getBlocks()));
+        .assignment(assignments);
+  }
+
+  private List<TopicPartition> buildAssignments(int partitionIndex) {
+    CdcConfig.Topics topics = cdcConfig.getTopics();
+    return List.of(
+        new TopicPartition(topics.getUsers(), partitionIndex),
+        new TopicPartition(topics.getFriendRequests(), partitionIndex),
+        new TopicPartition(topics.getFollows(), partitionIndex),
+        new TopicPartition(topics.getBlocks(), partitionIndex));
   }
 }
