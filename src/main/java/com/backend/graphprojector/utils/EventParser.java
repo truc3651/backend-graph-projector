@@ -1,4 +1,4 @@
-package com.backend.graphprojector.kafka;
+package com.backend.graphprojector.utils;
 
 import java.util.Objects;
 
@@ -20,10 +20,11 @@ import lombok.extern.slf4j.Slf4j;
 public class EventParser {
   private final ObjectMapper objectMapper;
 
-  public <T> T parseDefaultEvent(String json, Class<T> payloadClass) {
+  public <T> T parseDefaultEvent(String json, TypeReference<T> typeReference) {
     try {
-      return objectMapper.readValue(json, payloadClass);
+      return objectMapper.readValue(json, typeReference);
     } catch (JsonProcessingException e) {
+      log.error("Failed to parse event payload={}", typeReference.getType(), e);
       return null;
     }
   }
@@ -32,7 +33,16 @@ public class EventParser {
    * Supports both formats: 1. Direct payload: {"before": ..., "after": ..., "op": ...} 2. With
    * schema: {"schema": ..., "payload": {"before": ..., "after": ..., "op": ...}}
    */
-  public <T> CdcEnvelope<T> parseCdcEvent(String json, Class<T> payloadClass)
+  public <T> CdcEnvelope<T> parseCdcEvent(String json, Class<T> payloadClass) {
+    try {
+      return parseCdcEventInternal(json, payloadClass);
+    } catch (JsonProcessingException e) {
+      log.error("Failed to parse CDC event", e);
+      return null;
+    }
+  }
+
+  private <T> CdcEnvelope<T> parseCdcEventInternal(String json, Class<T> payloadClass)
       throws JsonProcessingException {
     if (!StringUtils.hasText(json)) {
       return null;

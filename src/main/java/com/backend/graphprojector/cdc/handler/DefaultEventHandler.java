@@ -1,7 +1,9 @@
 package com.backend.graphprojector.cdc.handler;
 
-import reactor.core.publisher.Mono;
+import com.backend.graphprojector.cdc.model.BaseEvent;
+import com.fasterxml.jackson.core.type.TypeReference;
 
 public interface DefaultEventHandler<T> {
-  Mono<Void> handle(T payload);
+  TypeReference<BaseEvent<T>> getEventType();
+  void handle(T payload);
 }

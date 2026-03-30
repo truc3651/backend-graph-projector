@@ -9,6 +9,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class UnfollowPayload {
-  private Long userId;
-  private Long followedId;
+  private String userId;
+  private String followedId;
 }

@@ -1,10 +1,10 @@
-# Graph Projector — Architecture Decisions & Rationale
-
 ## What This Service Does
 
 The `backend-graph-projector` service bridges PostgreSQL and Neo4j. The primary data store is PostgreSQL, managed by `backend-users`. Neo4j holds a graph projection used for relationship queries (friends-of-friends, mutual followers, recommendation traversals). Because we cannot achieve atomicity across two different databases in a single transaction, we use Kafka as an intermediary: `backend-users` writes to PostgreSQL, Debezium captures changes from PostgreSQL's WAL and publishes them as CDC events to Kafka topics, and `graph-projector` consumes those events and applies them to Neo4j.
 
 This document explains every major design decision — the reasoning, the trade-offs we considered, and why we chose what we chose.
+
+Outbox pattern (accept friend request -> write to postgresl -> cdc publish to kafka)
 
 ---
 

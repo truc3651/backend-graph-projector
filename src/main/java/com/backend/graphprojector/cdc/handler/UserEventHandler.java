@@ -6,11 +6,10 @@ import org.springframework.stereotype.Component;
 
 import com.backend.graphprojector.cdc.model.CdcEnvelope;
 import com.backend.graphprojector.cdc.model.payload.UserPayload;
-import com.backend.graphprojector.repository.UserNodeRepository;
+import com.backend.graphprojector.neo4j.repository.UserNodeRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Mono;
 
 @Slf4j
 @Component
@@ -19,32 +18,28 @@ public class UserEventHandler implements CdcEventHandler<UserPayload> {
   private final UserNodeRepository userNodeRepository;
 
   @Override
-  public Mono<Void> handle(CdcEnvelope<UserPayload> envelope) {
+  public void handle(CdcEnvelope<UserPayload> envelope) {
     if (envelope.isCreate() || envelope.isUpdate()) {
-      return handleCreateOrUpdate(envelope.getAfter());
+      handleCreateOrUpdate(envelope.getAfter());
+    } else if (envelope.isDelete()) {
+      handleDelete(envelope.getBefore());
     }
-    if (envelope.isDelete()) {
-      return handleDelete(envelope.getBefore());
-    }
-    return Mono.empty();
   }
 
-  private Mono<Void> handleCreateOrUpdate(UserPayload payload) {
+  private void handleCreateOrUpdate(UserPayload payload) {
     if (!isValid(payload)) {
-      return Mono.empty();
+      return;
     }
-    return userNodeRepository
-        .upsertUser(payload.getId(), payload.getEmail())
-        .doOnSuccess(v -> log.info("Upserted user node: id={}", payload.getId()));
+    userNodeRepository.upsertUser(payload.getId(), payload.getFullName(), payload.getProfilePictureUrl());
+    log.info("Upserted user node: id={}", payload.getId());
   }
 
-  private Mono<Void> handleDelete(UserPayload payload) {
+  private void handleDelete(UserPayload payload) {
     if (!isValid(payload)) {
-      return Mono.empty();
+      return;
     }
-    return userNodeRepository
-        .deleteUserById(payload.getId())
-        .doOnSuccess(v -> log.info("Deleted user node: id={}", payload.getId()));
+    userNodeRepository.deleteUserById(payload.getId());
+    log.info("Deleted user node: id={}", payload.getId());
   }
 
   private boolean isValid(UserPayload payload) {

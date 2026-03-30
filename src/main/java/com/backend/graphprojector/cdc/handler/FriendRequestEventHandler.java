@@ -6,11 +6,10 @@ import org.springframework.stereotype.Component;
 
 import com.backend.graphprojector.cdc.model.CdcEnvelope;
 import com.backend.graphprojector.cdc.model.payload.FriendRequestPayload;
-import com.backend.graphprojector.repository.UserNodeRepository;
+import com.backend.graphprojector.neo4j.repository.UserNodeRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Mono;
 
 @Slf4j
 @Component
@@ -19,82 +18,63 @@ public class FriendRequestEventHandler implements CdcEventHandler<FriendRequestP
   private final UserNodeRepository userNodeRepository;
 
   @Override
-  public Mono<Void> handle(CdcEnvelope<FriendRequestPayload> envelope) {
+  public void handle(CdcEnvelope<FriendRequestPayload> envelope) {
     if (envelope.isCreate()) {
-      return handleCreate(envelope.getAfter());
+      handleCreate(envelope.getAfter());
+    } else if (envelope.isUpdate()) {
+      handleUpdate(envelope.getBefore(), envelope.getAfter());
+    } else if (envelope.isDelete()) {
+      handleDelete(envelope.getBefore());
     }
-    if (envelope.isUpdate()) {
-      return handleUpdate(envelope.getBefore(), envelope.getAfter());
-    }
-    if (envelope.isDelete()) {
-      return handleDelete(envelope.getBefore());
-    }
-    return Mono.empty();
   }
 
-  private Mono<Void> handleCreate(FriendRequestPayload payload) {
+  private void handleCreate(FriendRequestPayload payload) {
     if (Objects.isNull(payload)) {
-      return Mono.empty();
+      return;
     }
     if (payload.isAccepted()) {
-      return createFriendship(payload);
+      createFriendship(payload);
     }
-    return Mono.empty();
   }
 
-  private Mono<Void> handleUpdate(FriendRequestPayload before, FriendRequestPayload after) {
+  private void handleUpdate(FriendRequestPayload before, FriendRequestPayload after) {
     if (Objects.isNull(after)) {
-      return Mono.empty();
+      return;
     }
     boolean wasAccepted = Objects.nonNull(before) && before.isAccepted();
     boolean isNowAccepted = after.isAccepted();
     boolean isNowRemoved = after.isRemoved();
 
     if (!wasAccepted && isNowAccepted) {
-      return createFriendship(after);
+      createFriendship(after);
+    } else if (wasAccepted && isNowRemoved) {
+      deleteFriendship(after);
     }
-    if (wasAccepted && isNowRemoved) {
-      return deleteFriendship(after);
-    }
-    return Mono.empty();
   }
 
-  private Mono<Void> handleDelete(FriendRequestPayload before) {
+  private void handleDelete(FriendRequestPayload before) {
     if (Objects.isNull(before)) {
-      return Mono.empty();
+      return;
     }
     if (before.isAccepted()) {
-      return deleteFriendship(before);
+      deleteFriendship(before);
     }
-    return Mono.empty();
   }
 
-  private Mono<Void> createFriendship(FriendRequestPayload payload) {
+  private void createFriendship(FriendRequestPayload payload) {
     if (!isValid(payload)) {
-      return Mono.empty();
+      return;
     }
-    return userNodeRepository
-        .createFriendship(payload.getRequesterId(), payload.getAddresseeId())
-        .doOnSuccess(
-            v ->
-                log.info(
-                    "Created friendship: {} <-> {}",
-                    payload.getRequesterId(),
-                    payload.getAddresseeId()));
+    userNodeRepository.createFriendship(payload.getRequesterId(), payload.getAddresseeId());
+    log.info("Created friendship: {} <-> {}", payload.getRequesterId(), payload.getAddresseeId());
   }
 
-  private Mono<Void> deleteFriendship(FriendRequestPayload payload) {
+  private void deleteFriendship(FriendRequestPayload payload) {
     if (!isValid(payload)) {
-      return Mono.empty();
+      return;
     }
-    return userNodeRepository
-        .deleteFriendship(payload.getRequesterId(), payload.getAddresseeId())
-        .doOnSuccess(
-            v ->
-                log.info(
-                    "Deleted friendship: {} <-> {}",
-                    payload.getRequesterId(),
-                    payload.getAddresseeId()));
+    userNodeRepository.deleteFriendship(payload.getRequesterId(), payload.getAddresseeId());
+    log.info("Deleted friendship: {} <-> {}", payload.getRequesterId(), payload.getAddresseeId());
   }
 
   private boolean isValid(FriendRequestPayload payload) {

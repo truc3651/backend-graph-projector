@@ -1,5 +1,7 @@
 package com.backend.graphprojector.cdc.model.payload;
 
+import java.time.OffsetDateTime;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -10,12 +12,17 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class UserPayload {
-  private Long id;
-  private String email;
+  private String id;
+
+  @JsonProperty("full_name")
+  private String fullName;
+
+  @JsonProperty("profile_picture_url")
+  private String profilePictureUrl;
 
   @JsonProperty("created_at")
-  private Long createdAt;
+  private OffsetDateTime createdAt;
 
   @JsonProperty("updated_at")
-  private Long updatedAt;
+  private OffsetDateTime updatedAt;
 }

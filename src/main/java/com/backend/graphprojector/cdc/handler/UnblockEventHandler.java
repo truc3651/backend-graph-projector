@@ -4,12 +4,14 @@ import java.util.Objects;
 
 import org.springframework.stereotype.Component;
 
+import com.backend.graphprojector.cdc.model.BaseEvent;
+import com.backend.graphprojector.cdc.model.payload.FollowPayload;
 import com.backend.graphprojector.cdc.model.payload.UnblockPayload;
-import com.backend.graphprojector.repository.UserNodeRepository;
+import com.backend.graphprojector.neo4j.repository.UserNodeRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Mono;
 
 @Slf4j
 @Component
@@ -18,14 +20,17 @@ public class UnblockEventHandler implements DefaultEventHandler<UnblockPayload> 
   private final UserNodeRepository userNodeRepository;
 
   @Override
-  public Mono<Void> handle(UnblockPayload payload) {
+  public TypeReference<BaseEvent<UnblockPayload>> getEventType() {
+    return new TypeReference<BaseEvent<UnblockPayload>>() {};
+  }
+
+  @Override
+  public void handle(UnblockPayload payload) {
     if (!isValid(payload)) {
-      return Mono.empty();
+      return;
     }
-    return userNodeRepository
-        .deleteBlock(payload.getUserId(), payload.getBlockedId())
-        .doOnSuccess(
-            v -> log.info("Deleted block: {} -> {}", payload.getUserId(), payload.getBlockedId()));
+    userNodeRepository.deleteBlock(payload.getUserId(), payload.getBlockedId());
+    log.info("Deleted block: {} -> {}", payload.getUserId(), payload.getBlockedId());
   }
 
   private boolean isValid(UnblockPayload payload) {

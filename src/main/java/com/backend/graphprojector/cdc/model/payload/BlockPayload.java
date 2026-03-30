@@ -3,9 +3,10 @@ package com.backend.graphprojector.cdc.model.payload;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 @Data
-@NoArgsConstructor
 public class BlockPayload {
-  private Long userId;
-  private Long blockedId;
+  private String userId;
+  private String blockedId;
 }

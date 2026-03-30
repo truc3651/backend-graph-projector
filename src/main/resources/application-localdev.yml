@@ -1,9 +1,10 @@
 spring:
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: localhost:9093
 
-neo4j:
-  uri: bolt://localhost:7687
-  username: neo4j
-  password: neo4j
-  database: users
+neo4j-host: localhost
+neo4j-port: 7687
+neo4j-username: neo4j
+neo4j-password: neo4jpassword
+neo4j-database: neo4j
+

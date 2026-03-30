@@ -3,7 +3,13 @@ spring:
     name: backend-graph-projector
 
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    # pods in eks uses IRSA to talk to MSK cluster
+    security:
+      protocol: SASL_SSL
+      properties:
+        sasl.mechanism: AWS_MSK_IAM
+        sasl.jaas.config: software.amazon.msk.auth.iam.IAMLoginModule required;
+        sasl.client.callback.handler.class: software.amazon.msk.auth.iam.IAMClientCallbackHandler
     consumer:
       group-id: graph-projector
       auto-offset-reset: earliest
@@ -15,24 +21,15 @@ spring:
         max.poll.records: 100
         max.poll.interval.ms: 300000
 
-  neo4j:
-    uri: ${NEO4J_URI:bolt://localhost:7687}
-    authentication:
-      username: ${NEO4J_USERNAME:neo4j}
-      password: ${NEO4J_PASSWORD:neo4j}
-    database: ${NEO4J_DATABASE:users}
-    pool:
-      max-connection-pool-size: ${NEO4J_POOL_MAX_SIZE:50}
-      connection-acquisition-timeout: ${NEO4J_POOL_ACQUISITION_TIMEOUT:60s}
-
 org:
   neo4j:
     migrations:
       enabled: true
       locations-to-scan: classpath:/migrations
       installed-by: ${spring.application.name}
+#      clean-disabled: false
 
-cdc:
+kafka-properties:
   topics:
     users: postgres.users.t_users
     friend-requests: postgres.users.t_friend_requests
@@ -40,29 +37,13 @@ cdc:
     unfollows: unfollows
     blocks: blocks
     unblocks: unblocks
-  partition:
-    index: ${CDC_PARTITION_INDEX:0}
-  retry:
-    max-attempts: ${CDC_RETRY_MAX_ATTEMPTS:10}
-    initial-backoff-seconds: ${CDC_RETRY_INITIAL_BACKOFF:5}
-    max-backoff-seconds: ${CDC_RETRY_MAX_BACKOFF:60}
-    jitter: 0.5
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,prometheus
+        include: health
+      base-path: /
   endpoint:
     health:
       show-details: always
-  health:
-    neo4j:
-      enabled: true
-
-logging:
-  level:
-    root: INFO
-    com.backend.graphprojector: INFO
-    org.neo4j.driver: WARN
-    org.apache.kafka: WARN

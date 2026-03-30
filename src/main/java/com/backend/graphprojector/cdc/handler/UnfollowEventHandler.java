@@ -4,12 +4,14 @@ import java.util.Objects;
 
 import org.springframework.stereotype.Component;
 
+import com.backend.graphprojector.cdc.model.BaseEvent;
+import com.backend.graphprojector.cdc.model.payload.UnblockPayload;
 import com.backend.graphprojector.cdc.model.payload.UnfollowPayload;
-import com.backend.graphprojector.repository.UserNodeRepository;
+import com.backend.graphprojector.neo4j.repository.UserNodeRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Mono;
 
 @Slf4j
 @Component
@@ -18,15 +20,17 @@ public class UnfollowEventHandler implements DefaultEventHandler<UnfollowPayload
   private final UserNodeRepository userNodeRepository;
 
   @Override
-  public Mono<Void> handle(UnfollowPayload payload) {
+  public TypeReference<BaseEvent<UnfollowPayload>> getEventType() {
+    return new TypeReference<BaseEvent<UnfollowPayload>>() {};
+  }
+
+  @Override
+  public void handle(UnfollowPayload payload) {
     if (!isValid(payload)) {
-      return Mono.empty();
+      return;
     }
-    return userNodeRepository
-        .deleteFollow(payload.getUserId(), payload.getFollowedId())
-        .doOnSuccess(
-            v ->
-                log.info("Deleted follow: {} -> {}", payload.getUserId(), payload.getFollowedId()));
+    userNodeRepository.deleteFollow(payload.getUserId(), payload.getFollowedId());
+    log.info("Deleted follow: {} -> {}", payload.getUserId(), payload.getFollowedId());
   }
 
   private boolean isValid(UnfollowPayload payload) {
