@@ -98,7 +98,6 @@ public class KafkaConsumer implements MessageListener<String, String> {
       String value, DefaultEventHandler<T> handler) {
     BaseEvent<T> event = eventParser.parseDefaultEvent(value, handler.getEventType());
     T payload = event.getPayload();
-    System.out.println(">>payload " + payload);
     if (Objects.nonNull(payload)) {
       handler.handle(payload);
     }
